@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ares Expedition player board</title>
-<meta name="claude:search" content="A one-screen digital player board for the card game Terraforming Mars: Ares Expedition. Each resource is a row with its production level on the left and the amount you hold on the right: terraform rating, megacredits, heat, plants, card production, steel and titanium with their MC discount. A second tab lists cards that collect resources, each with its own count. Tap Produce to collect production, with an optional Production phase bonus and a large reminder of how many cards to draw; Use buttons spend any amount of heat or plants (8 by default) with an optional TR raise, and a pad uses megacredits for the standard actions or in common amounts. Rust-red Mars header over labelled rows with simple drawn icons: planet, coin, flame, leaf, card, house and star, undo and a change log.">
+<meta name="claude:search" content="A one-screen digital player board for the card game Terraforming Mars: Ares Expedition. Each resource is a row with its production level on the left and the amount you hold on the right: terraform rating, megacredits, heat, plants, card production, steel and titanium with their MC discount. A second tab lists cards that collect resources, each with its own count. Tap Produce to collect production, with an optional Production phase bonus and a large reminder of how many cards to draw; Spend and Gain buttons beside megacredits, heat and plants open a pad for any amount, heat and plants spend 8 by default with an optional TR raise in the same pad layout, and an Actions button on the left of the TR row pays for Greenery, Temperature and Aquifer at adjustable costs. Rust-red Mars header over labelled rows with simple drawn icons: planet, coin, flame, leaf, card, house and star, undo and a change log.">
 <style>
 @font-face {
   font-family: 'Saira';
@@ -45,7 +45,7 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#170b07);--ink:light-dark(#2a0f08,#f7e6dc);--soft:light-dark(#7a5a4e,#c4a597);
 --line:light-dark(#ecd9cf,#3a2219);--card:light-dark(#fbf3ee,#22120c);
---rust:light-dark(#b7410e,#7f2a08);--rust2:light-dark(#8f300a,#5e1e05);
+--rust:light-dark(#b7410e,#7f2a08);--warn:light-dark(#b7410e,#ff9a6b);--rust2:light-dark(#8f300a,#5e1e05);
 --mc:#e9a800;--heat:#e4572e;--plant:#3a9d4a;--oxy:#3d8bd4;--sea:#1f6fb2;--btn:light-dark(#fff,#2e1910);--well:light-dark(#f0ddd1,#331d14)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -115,6 +115,7 @@ input.amt:hover{background:var(--btn)}
 .ic{width:20px;height:20px;flex:none}
 .mid .small{font-size:13px;line-height:1.2}
 .spend{min-height:34px;padding:2px 10px;font-size:14px;white-space:nowrap}
+.grp .gs{font-size:14px;padding:4px 8px;min-width:52px}
 .disc{font:700 26px/1 "Saira Condensed",sans-serif}
 .sh{display:none}
 #log{list-style:none;margin:0;padding:0;max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:12px}
@@ -124,17 +125,30 @@ input.amt:hover{background:var(--btn)}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
 .toast.on{opacity:1}
 #pay .pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+#pay .pad button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#payN{width:100%}
+#pay{width:min(380px,92vw);box-sizing:border-box}
 #pay .pad button{font:700 22px/1 "Saira Condensed",sans-serif}
-.urrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:12px 0 4px;font-weight:600}
-#useR{min-width:min(340px,92vw)}
 .satr{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;cursor:pointer}
+.satr[hidden]{display:none}
 .satr input{width:22px;height:22px;accent-color:var(--rust)}
-#pay .sabox{background:var(--well);border-radius:14px;padding:4px 12px 6px;margin-top:12px}
-#pay .sabox .padh{margin-top:8px}
 #pay .padh{margin:14px 0 0;font-size:15px;color:var(--soft)}
-#pay .pad.sa{grid-template-columns:repeat(3,minmax(0,1fr));margin:4px 0 10px}
-#pay .pad.sa button{display:flex;align-items:center;justify-content:center;gap:6px;padding:6px 4px;min-height:56px;font-size:26px}
-#pay .pad.sa small{font:600 14px Saira,sans-serif}
+#saBtn{flex:1;align-self:stretch;display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 8px;font-size:15px;line-height:1.1}
+.saic{display:flex;gap:2px}.saic svg{width:20px;height:20px}
+#saDlg{min-width:min(360px,92vw)}
+.sar{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;background:var(--card);border-radius:12px;padding:6px 8px;margin-top:6px}
+.sar .san{display:flex;align-items:center;gap:6px;font-weight:600;min-width:0}
+.sar .san svg{width:28px;height:28px;flex:none}
+.sar .grp{min-height:44px}
+.sar .grp input.amt{font-size:26px;width:1.6em;min-height:40px}
+.sar .grp button{min-width:36px;padding:4px}
+.sar .saopt{grid-column:1/-1;min-height:32px;font-size:14px}
+.sar .saAlways{display:flex;align-items:center;gap:10px;color:var(--soft);font-weight:600}
+.sar .saAlways::before{content:'✓';width:22px;text-align:center}
+.sar .saStd{display:block;font-size:12px;font-weight:400;color:var(--soft)}
+.sar .saStd.off{color:var(--warn);font-weight:700;font-size:13px}
+.saRst{min-height:32px;min-width:0;padding:0 6px;border:0;background:transparent;color:var(--warn);font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.saRst[hidden]{display:none}
 #pay p{margin:0}
 #drawDlg{text-align:center;min-width:min(320px,90vw);border-top:10px solid var(--oxy)}
 #drawDlg .big{font:700 clamp(48px,14vw,72px)/1 "Saira Condensed",sans-serif;margin:8px 0 4px}
@@ -143,7 +157,10 @@ dialog{border:0;border-radius:16px;padding:20px;background:var(--bg);color:var(-
 dialog::backdrop{background:rgba(0,0,0,.5)}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 @media(max-width:560px){#mars .tabs button{padding:4px 8px;font-size:15px}.band{padding-inline:10px}.lg{display:none}.sh{display:inline}.board{--lw:118px;--rw:138px}.nm{font-size:15px;gap:4px}.ic{width:18px;height:18px}.heads,.r{gap:10px;padding-inline:4px}.grp button{min-width:38px;padding:4px}.grp .num{min-width:1.3em;font-size:24px}input.amt{width:1.7em;font-size:30px}.top button{padding:4px 10px}}
-@media(max-width:380px){#mars .tabs button{white-space:normal;line-height:1.1;font-size:14px;flex:1 1 0}.tabs{flex:1}.nm{flex-direction:column;gap:1px;font-size:14px}.ic{width:18px;height:18px}.heads,.r{gap:8px}.board{--lw:112px;--rw:132px}.grp button{min-width:36px}.mid{gap:1px}}
+@media(max-width:560px){.prodrow{gap:6px}#mars #produce{padding:4px 8px}#prodPrev{font-size:13px}.bonus{flex-direction:column;justify-content:center;gap:2px;padding:4px 8px;font-size:13px;text-align:center;max-width:5.5em}.bonus input{width:22px;height:22px}#saBtn{flex-direction:column;gap:2px;padding:3px 4px;font-size:13px}.saic svg{width:17px;height:17px}}
+@media(max-width:560px){.board{--lw:112px;--rw:152px}.grp .gs{min-width:44px;padding:4px 5px;font-size:13px}.grp.right input.amt{flex:1 1 0;min-width:0;width:auto;font-size:28px}.heads,.r{gap:6px}}
+@media(max-width:400px){.sar{grid-template-columns:minmax(0,1fr) auto}.sar .san{grid-column:1/-1}.sar .grp{justify-self:start}.sar .saStd{display:inline;margin-inline-start:6px}}
+@media(max-width:380px){#mars .tabs button{white-space:normal;line-height:1.1;font-size:14px;flex:1 1 0}.tabs{flex:1}.nm{flex-direction:column;gap:1px;font-size:14px}.ic{width:18px;height:18px}.heads,.r{gap:8px}.board{--lw:104px;--rw:150px}.grp button{min-width:34px}.grp .gs{min-width:42px;padding:4px 3px}.mid{gap:1px}}
 </style>
 </head>
 <body>
@@ -181,13 +198,11 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 </div>
 </main>
 
-<dialog id="useR" aria-labelledby="urT"><h2 id="urT"></h2><p>You have <strong id="urHave"></strong></p>
-<form id="urForm">
-<div class="urrow"><span id="urLbl"></span><div class="grp"><button type="button" id="urMinus" aria-label="Lower cost">−</button><input class="amt" type="number" inputmode="numeric" id="urN" min="1" aria-label="Amount to use"><button type="button" id="urPlus" aria-label="Raise cost">+</button></div></div>
-<label class="satr" for="urTR"><input type="checkbox" id="urTR"> Also raise TR by 1</label>
-<div class="row" style="margin-top:8px"><button class="go" id="urGo" style="flex:1"></button><button type="button" id="urX">Close</button></div>
-</form></dialog>
-<dialog id="pay" aria-labelledby="payT"><h2 id="payT">Use megacredits</h2><p>You have <strong id="payHave">0</strong> MC</p><div class="sabox"><h3 class="padh">Standard actions</h3><label class="satr" for="saTR"><input type="checkbox" id="saTR"> Also raise TR by 1</label><div class="pad sa" id="saPad"></div></div><h3 class="padh">Amount</h3><div class="pad" id="pad"></div><form class="row" id="payForm"><input type="number" inputmode="numeric" id="payN" min="1" aria-label="Other amount" placeholder="Other"><button class="go" id="payGo">Use</button><button type="button" id="payX" style="margin-inline-start:auto">Close</button></form></dialog>
+<dialog id="saDlg" aria-labelledby="saT"><h2 id="saT">Standard actions</h2><p>You have <strong id="saHave">0</strong> MC</p>
+<div id="saList"></div>
+<div class="row" style="justify-content:space-between;margin-top:10px"><button type="button" id="saX" style="margin-inline-start:auto">Close</button></div>
+</dialog>
+<dialog id="pay" aria-labelledby="payT"><h2 id="payT"></h2><p>You have <strong id="payHave">0</strong></p><div class="pad" id="pad"></div><form id="payForm"><input type="number" inputmode="numeric" id="payN" min="1" aria-label="Other amount" placeholder="Type an amount"><label class="satr" for="payTR" id="payTRl" hidden style="margin-top:8px"><input type="checkbox" id="payTR"> Also raise TR by 1</label><div class="row" style="margin-top:14px"><button class="go" id="payGo" style="flex:1">Spend</button><button type="button" id="payX">Close</button></div></form></dialog>
 <dialog id="drawDlg" aria-labelledby="drawBig"><div class="small" id="drawGot"></div><div class="big" id="drawBig"></div><div>from card production</div><button class="go" id="drawOk" autofocus>Done</button></dialog>
 <dialog id="dlg"><form method="dialog"><h2>Start a new game?</h2><p>This resets your board to the starting values. You can still undo it.</p><div class="row" style="justify-content:flex-end"><button value="cancel">Cancel</button><button value="ok" class="go">Reset</button></div></form></dialog>
 <div class="toast" id="toast" role="status"></div>
@@ -206,7 +221,8 @@ const ROWS = [
   {name:'Titanium', c:'#c9b037', left:'ti', disc:TI}
 ];
 const NAMES = {tr:'TR', mc:'MC', heat:'heat', plant:'plants', pmc:'MC production', pheat:'heat production', pplant:'plant production', pcard:'card production', steel:'steel', ti:'titanium'};
-const fresh = () => ({v:2, tr:5, mc:0, heat:0, plant:0, pmc:0, pheat:0, pplant:0, pcard:0, steel:0, ti:0, cards:[], log:[]});
+const SA_STD = [20,14,15];
+const fresh = () => ({v:2, sac:[...SA_STD], tr:5, mc:0, heat:0, plant:0, pmc:0, pheat:0, pplant:0, pcard:0, steel:0, ti:0, cards:[], log:[]});
 const sign = n => (n>0?'+':'')+n;
 const clock = () => new Date().toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -239,15 +255,13 @@ const nm = r => icon(r) + (r.sh ? `<span class="lg">${r.name}</span><span class=
 
 $('rows').innerHTML = ROWS.map(r => `
   <div class="r" style="--c:${r.c}">
-    <div class="grp">${r.left ? pm(r.left, NAMES[r.left]) : '<span class="none">—</span>'}</div>
+    <div class="grp">${r.left ? pm(r.left, NAMES[r.left]) : r.right==='tr' ? '<button id="saBtn" aria-label="Standard actions"><span class="saic" id="saIcons"></span>Actions</button>' : '<span class="none">—</span>'}</div>
     <div class="mid">
       <span class="nm">${nm(r)}</span>
-      ${r.pick ? `<button class="spend" id="pick" aria-label="Use megacredits">Use</button>` : ''}
-      ${r.spend ? `<button class="spend" id="sp-${r.right}" data-sp="${r.right}" aria-label="Use ${r.spend.name}">Use</button>` : ''}
       ${r.note ? `<span class="small lg">${r.note}</span>` : ''}
     </div>
     <div class="grp right">${
-      r.right ? `<button data-d="${r.right}:-1" aria-label="Lower ${NAMES[r.right]}">−</button><input class="amt" type="number" inputmode="numeric" id="amt-${r.right}" min="0" aria-label="${r.name} amount"><button data-d="${r.right}:1" aria-label="Raise ${NAMES[r.right]}">+</button>`
+      r.right ? (r.right==='tr' ? `<button data-d="${r.right}:-1" aria-label="Lower ${NAMES[r.right]}">−</button>` : `<button class="gs" data-sp="${r.right}" id="sp-${r.right}" aria-label="Spend ${NAMES[r.right]}">Spend</button>`) + `<input class="amt" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" id="amt-${r.right}" min="0" aria-label="${r.name} amount">` + (r.right==='tr' ? `<button data-d="${r.right}:1" aria-label="Raise ${NAMES[r.right]}">+</button>` : `<button class="gs" data-gain="${r.right}" aria-label="Gain ${NAMES[r.right]}">Gain</button>`)
       : r.draw ? `<span class="disc" id="draw"></span>` : r.disc ? `<span class="disc" id="d-${r.left}"></span>` : '<span class="none">—</span>'}</div>
   </div>`).join('');
 
@@ -275,7 +289,9 @@ function render(){
 
 document.addEventListener('click', e => {
   const sp = e.target.closest('button[data-sp]');
-  if(sp){ openUse(sp.dataset.sp); return; }
+  if(sp){ openPad(sp.dataset.sp,'spend'); return; }
+  const gn = e.target.closest('button[data-gain]');
+  if(gn){ openPad(gn.dataset.gain,'gain'); return; }
   const b = e.target.closest('button[data-d]'); if(!b) return;
   const [k,v] = b.dataset.d.split(':'), d = +v;
   act(`${sign(d)} ${NAMES[k]}`, ()=>{ S[k] += d; });
@@ -294,53 +310,82 @@ $('produce').onclick = () => {
   else toast(got);
 };
 $('bonus').onchange = render;
-$('undo').onclick = () => { if(!hist.length) return; S = JSON.parse(hist.pop()); render(); save(); toast('Undone'); };
-const STEPS = [1,2,3,4,5,6,8,10,12,15,20,25];
-$('pad').innerHTML = STEPS.map(n=>`<button data-use="${n}">${n}</button>`).join('');
+$('undo').onclick = () => { if(!hist.length) return; const sac = S.sac; S = JSON.parse(hist.pop()); S.sac = sac; render(); save(); toast('Undone'); };
+const STEPS = [1,2,3,4,5,6,8,10,12,15,20,25], SMALL = [1,2,3,4,5,6,7,8];
+$('pad').innerHTML = STEPS.map(n=>`<button type="button" data-use="${n}" aria-pressed="false">${n}</button>`).join('');
 const SA = [
   {name:'Greenery', n:20, fx:'forest, oxygen +1', ic:'<path d="M12 2 5 12h3l-4 6h16l-4-6h3z" fill="#3a9d4a"/><path d="M12 2 5 12h3l-4 6h8z" fill="#2f8a3d"/><rect x="10.8" y="17.5" width="2.4" height="4.5" rx=".6" fill="#7a4a22"/>'},
   {name:'Temperature', n:14, fx:'temperature +1', ic:'<rect x="9.5" y="2.5" width="5" height="13" rx="2.5" fill="#f3e3da" stroke="#9a3a1a" stroke-width="1.3"/><circle cx="12" cy="18" r="4" fill="#e4572e" stroke="#9a3a1a" stroke-width="1.3"/><rect x="11" y="7" width="2" height="10" rx="1" fill="#e4572e"/><path d="M15.5 6h2M15.5 9h2M15.5 12h2" stroke="#9a3a1a" stroke-width="1.2" stroke-linecap="round"/>'},
   {name:'Aquifer', n:15, fx:'flip an ocean', ic:'<path d="M12 2.5C9 7 6 10.5 6 14.5a6 6 0 0 0 12 0c0-4-3-7.5-6-12z" fill="#1f6fb2"/><path d="M9 14.5a3 3 0 0 0 3 3" stroke="#bfe0ff" stroke-width="1.6" fill="none" stroke-linecap="round"/>'}
 ];
-$('saPad').innerHTML = SA.map((a,i)=>`<button data-sa="${i}" data-use="${a.n}" aria-label="${a.name}: use ${a.n} MC" title="${a.name}"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true">${a.ic}</svg>${a.n}</button>`).join('');
-const useMC = (n, what) => { if(n > 0 && n <= S.mc){ act(what ? `Used ${n} MC: ${what}` : `Used ${n} MC`, ()=>{ S.mc -= n; }); $('pay').close(); toast((what ? `${what}: ` : '') + `used ${n} MC · ${S.mc} left`); } };
-const openPay = () => { $('payHave').textContent = S.mc; $('pay').querySelectorAll('.pad button').forEach(b=>b.disabled = +b.dataset.use > S.mc); $('payN').value=''; $('saTR').checked = false; $('pay').showModal(); };
-$('pick').onclick = openPay;
-$('pad').onclick = e => { const b = e.target.closest('button[data-use]'); if(b) useMC(+b.dataset.use); };
-$('saPad').onclick = e => {
-  const b = e.target.closest('button[data-sa]'); if(!b) return;
-  const a = SA[+b.dataset.sa], tr = $('saTR').checked;
-  if(a.n > S.mc) return;
-  act(`Used ${a.n} MC: ${a.name} (${a.fx})${tr ? ', +1 TR' : ''}`, ()=>{ S.mc -= a.n; if(tr) S.tr++; });
-  $('pay').close(); toast(`${a.name}: used ${a.n} MC${tr ? ' · +1 TR' : ''} · ${S.mc} left`);
+const UNIT = {mc:'MC', heat:'heat', plant:'plants'}, TITLE = {mc:'megacredits', heat:'heat', plant:'plants'};
+let padK = 'mc', padMode = 'spend';
+const padDo = n => {
+  if(!(n > 0)) return;
+  const u = UNIT[padK];
+  if(padMode==='spend'){
+    if(n > S[padK]){ toast(`You only have ${S[padK]} ${u}`); return; }
+    const tr = padK!=='mc' && $('payTR').checked;
+    act(`Spent ${n} ${u}${tr ? ', +1 TR' : ''}`, ()=>{ S[padK] -= n; if(tr) S.tr++; });
+    $('pay').close(); toast(`Spent ${n} ${u}${tr ? ' · +1 TR' : ''} · ${S[padK]} ${u} left`); return;
+  } else act(`Gained ${n} ${u}`, ()=>{ S[padK] += n; });
+  $('pay').close(); toast(`Gained ${n} ${u} · ${S[padK]} ${u} now`);
 };
-$('payForm').onsubmit = e => { e.preventDefault(); const n = parseInt($('payN').value)||0; if(n > S.mc){ toast(`You only have ${S.mc} MC`); return; } useMC(n); };
-let urK = null;
-const UR = {heat:{title:'Use heat', unit:'heat'}, plant:{title:'Use plants', unit:'plants'}};
-function urUpdate(){
-  const n = Math.max(1, parseInt($('urN').value)||1), u = UR[urK];
-  $('urGo').textContent = `Use ${n} ${u.unit}`;
-  $('urGo').disabled = n > S[urK];
+function openPad(k, mode){
+  padK = k; padMode = mode;
+  $('payT').textContent = `${mode==='spend'?'Spend':'Gain'} ${TITLE[k]}`;
+  $('payHave').textContent = `${S[k]} ${UNIT[k]}`;
+  $('pad').innerHTML = (k!=='mc' ? SMALL : STEPS).map(n=>`<button type="button" data-use="${n}" aria-pressed="false">${n}</button>`).join('');
+  $('pay').querySelectorAll('#pad button').forEach(b=>b.disabled = mode==='spend' && +b.dataset.use > S[k]);
+  const res = k!=='mc' && mode==='spend';
+  $('payTRl').hidden = !res; $('payTR').checked = false;
+  $('payN').value = res && S[k] > 0 ? Math.min(8, S[k]) : ''; padSync(); $('pay').showModal();
 }
-function openUse(k){
-  urK = k; const u = UR[k];
-  $('urT').textContent = u.title; $('urLbl').textContent = 'Amount';
-  $('urHave').textContent = `${S[k]} ${u.unit}`;
-  $('urN').value = Math.max(1, Math.min(8, S[k])); $('urTR').checked = false; urUpdate();
-  $('useR').showModal();
+function padSync(){
+  const n = parseInt($('payN').value)||0, verb = padMode==='spend' ? 'Spend' : 'Gain';
+  $('pad').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', +b.dataset.use===n));
+  $('payGo').textContent = n > 0 ? `${verb} ${n} ${UNIT[padK]}` : `${verb}: pick an amount`;
+  $('payGo').disabled = !(n > 0) || (padMode==='spend' && n > S[padK]);
 }
-$('urN').addEventListener('input', urUpdate);
-$('urMinus').onclick = () => { $('urN').value = Math.max(1, (parseInt($('urN').value)||1) - 1); urUpdate(); };
-$('urPlus').onclick = () => { $('urN').value = (parseInt($('urN').value)||0) + 1; urUpdate(); };
-$('urX').onclick = () => $('useR').close();
-$('useR').onclick = e => { if(e.target === $('useR')) $('useR').close(); };
-$('urForm').onsubmit = e => {
-  e.preventDefault();
-  const n = Math.max(1, parseInt($('urN').value)||1), u = UR[urK], tr = $('urTR').checked;
-  if(n > S[urK]){ toast(`You only have ${S[urK]} ${u.unit}`); return; }
-  act(`Used ${n} ${u.unit}${tr ? ', +1 TR' : ''}`, ()=>{ S[urK] -= n; if(tr) S.tr++; });
-  $('useR').close(); toast(`Used ${n} ${u.unit}${tr ? ' · +1 TR' : ''} · ${S[urK]} left`);
+$('payN').addEventListener('input', padSync);
+$('pad').onclick = e => { const b = e.target.closest('button[data-use]'); if(b && !b.disabled){ $('payN').value = b.dataset.use; padSync(); } };
+$('payForm').onsubmit = e => { e.preventDefault(); padDo(parseInt($('payN').value)||0); };
+$('saIcons').innerHTML = SA.map(a=>`<svg viewBox="0 0 24 24" aria-hidden="true">${a.ic}</svg>`).join('');
+$('saList').innerHTML = SA.map((a,i)=>`<div class="sar">
+  <span class="san"><svg viewBox="0 0 24 24" aria-hidden="true">${a.ic}</svg><span>${a.name}<span class="saStd" id="saStd${i}"></span> <button type="button" class="saRst" data-rst="${i}" aria-label="Reset ${a.name} to ${SA_STD[i]} MC" hidden>Reset</button></span></span>
+  <div class="grp"><button type="button" data-sac="${i}:-1" aria-label="Lower ${a.name} cost">−</button><input class="amt" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" min="0" id="saC${i}" aria-label="${a.name} cost in MC"><button type="button" data-sac="${i}:1" aria-label="Raise ${a.name} cost">+</button></div>
+  <button class="go" data-sago="${i}">Use</button>
+  ${i===0 ? '<label class="satr saopt" for="saTR"><input type="checkbox" id="saTR"> Also raise TR by 1</label>' : '<span class="saopt saAlways">Also raises TR by 1</span>'}</div>`).join('');
+function saRender(){
+  $('saHave').textContent = S.mc;
+  SA.forEach((a,i)=>{
+    const c = S.sac[i], inp = $('saC'+i);
+    if(document.activeElement!==inp) inp.value = c;
+    const off = c!==SA_STD[i], st = $('saStd'+i);
+    st.textContent = off ? `${c<SA_STD[i]?'−':'+'}${Math.abs(c-SA_STD[i])} from standard` : 'standard cost';
+    st.classList.toggle('off', off); document.querySelector(`[data-rst="${i}"]`).hidden = !off;
+    st.closest('.sar').classList.toggle('isoff', off);
+    const go = document.querySelector(`[data-sago="${i}"]`); go.disabled = c > S.mc;
+    go.setAttribute('aria-label', `Use ${c} MC for ${a.name}`);
+  });
+}
+const setCost = (i, v) => { S.sac = S.sac.map((c,j)=> j===i ? Math.max(0, v) : c); save(); saRender(); };
+$('saBtn').onclick = () => { $('saTR').checked = false; saRender(); $('saDlg').showModal(); };
+$('saList').onclick = e => {
+  const rs = e.target.closest('[data-rst]');
+  if(rs){ setCost(+rs.dataset.rst, SA_STD[+rs.dataset.rst]); return; }
+  const d = e.target.closest('[data-sac]');
+  if(d){ const [i,v] = d.dataset.sac.split(':').map(Number); setCost(i, S.sac[i] + v); return; }
+  const g = e.target.closest('[data-sago]'); if(!g) return;
+  const i = +g.dataset.sago, a = SA[i], n = S.sac[i], tr = i===0 ? $('saTR').checked : true;
+  if(n > S.mc){ toast(`You only have ${S.mc} MC`); return; }
+  act(`Used ${n} MC: ${a.name} (${a.fx})${tr ? ', +1 TR' : ''}`, ()=>{ S.mc -= n; if(tr) S.tr++; });
+  $('saDlg').close(); toast(`${a.name}: used ${n} MC${tr ? ' · +1 TR' : ''} · ${S.mc} left`);
 };
+$('saList').addEventListener('change', e => { const m = e.target.id.match(/^saC(\d)$/); if(m) setCost(+m[1], parseInt(e.target.value)||0); });
+
+$('saX').onclick = () => $('saDlg').close();
+$('saDlg').onclick = e => { if(e.target === $('saDlg')) $('saDlg').close(); };
 $('drawOk').onclick = () => $('drawDlg').close();
 $('payX').onclick = () => $('pay').close();
 $('pay').onclick = e => { if(e.target === $('pay')) $('pay').close(); };
@@ -377,9 +422,11 @@ function start(data){
   if(!o.v && o.steel===2 && o.ti===3){ o.steel = 0; o.ti = 0; }
   S = Object.fromEntries(Object.keys(f).map(k => [k, o[k] ?? f[k]])); S.v = 2;
   if(!Array.isArray(S.cards)) S.cards = [];
+  if(!Array.isArray(S.sac) || S.sac.length!==3) S.sac = [...SA_STD];
   hist = saved?.hist || [];
   render(); showTab(tab);
 }
+document.addEventListener('focusin', e => { const t = e.target; if(t.matches?.('input.amt, #payN')) { t.select(); setTimeout(()=>{ if(document.activeElement===t) t.select(); }, 0); } });
 window.claude?.hot?.snapshot?.(() => ({S, hist:hist.slice(-40)}));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
